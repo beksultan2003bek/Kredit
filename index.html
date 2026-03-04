@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>Kredit Kalkulyatori | Annuitet va Differensial</title>
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <!-- SheetJS (Excel) -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <!-- jsPDF + autoTable (PDF) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .calculator-card {
+            width: 100%;
+            max-width: 1400px;
+            background: white;
+            border-radius: 32px;
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.3);
+            padding: 32px;
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 28px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-left: 6px solid #667eea;
+            padding-left: 20px;
+        }
+
+        h1 i {
+            color: #667eea;
+            font-size: 2rem;
+        }
+
+        .grid-main {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            gap: 28px;
+        }
+
+        @media (max-width: 950px) {
+            .grid-main {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: #ffffff;
+            border-radius: 28px;
+            padding: 28px 24px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e2e8f0;
+        }
+
+        .input-group {
+            margin-bottom: 25px;
+        }
+
+        .input-group label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #334155;
+            font-weight: 500;
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+        }
+
+        .input-group label i {
+            width: 20px;
+            color: #667eea;
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-wrapper input {
+            width: 100%;
+            background: #f8fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 20px;
+            padding: 16px 20px;
+            font-size: 1.2rem;
+            font-weight: 500;
+            color: #0f172a;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        .input-wrapper input:focus {
+            border-color: #667eea;
+            background: #ffffff;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .input-wrapper span {
+            position: absolute;
+            right: 20px;
+            color: #64748b;
+            font-weight: 600;
+            background: #f1f5f9;
+            padding: 6px 16px;
+            border-radius: 30px;
+            font-size: 0.9rem;
+            pointer-events: none;
+            border: 1px solid #e2e8f0;
+        }
+
+        .payment-type {
+            display: flex;
+            gap: 12px;
+            background: #f1f5f9;
+            border-radius: 40px;
+            padding: 6px;
+            margin: 25px 0 20px;
+        }
+
+        .payment-type button {
+            flex: 1;
+            border: none;
+            background: transparent;
+            padding: 14px 0;
+            border-radius: 40px;
+            font-weight: 600;
+            color: #475569;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .payment-type button.active {
+            background: white;
+            color: #667eea;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e2e8f0;
+        }
+
+        .btn-calc {
+            width: 100%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border: none;
+            border-radius: 40px;
+            padding: 18px;
+            color: white;
+            font-weight: 600;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin: 20px 0 15px;
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-calc:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .formula-hint {
+            background: #f8fafc;
+            border-radius: 30px;
+            padding: 14px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: #334155;
+            cursor: pointer;
+            border: 1px solid #e2e8f0;
+        }
+
+        .formula-text {
+            background: #f8fafc;
+            border-radius: 20px;
+            padding: 20px;
+            margin-top: 15px;
+            color: #334155;
+            border-left: 4px solid #667eea;
+            display: none;
+            border: 1px solid #e2e8f0;
+        }
+
+        .formula-text.show {
+            display: block;
+        }
+
+        .payment-badge {
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+            border-radius: 24px;
+            padding: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 25px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .payment-label {
+            color: #cbd5e1;
+            font-weight: 400;
+        }
+
+        .payment-value {
+            font-size: 2.2rem;
+            font-weight: 700;
+            color: white;
+        }
+
+        .export-buttons {
+            display: flex;
+            gap: 12px;
+            margin: 20px 0;
+        }
+
+        .export-btn {
+            flex: 1;
+            background: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            padding: 14px;
+            border-radius: 30px;
+            color: #334155;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .export-btn:hover {
+            background: #e2e8f0;
+        }
+
+        .table-container {
+            max-height: 350px;
+            overflow-y: auto;
+            border-radius: 20px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            margin-top: 15px;
+        }
+
+        .amort-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .amort-table th {
+            position: sticky;
+            top: 0;
+            background: #f1f5f9;
+            color: #334155;
+            font-weight: 600;
+            padding: 16px 12px;
+            text-align: right;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .amort-table th:first-child {
+            text-align: left;
+            padding-left: 20px;
+        }
+
+        .amort-table td {
+            padding: 14px 12px;
+            text-align: right;
+            border-bottom: 1px solid #e2e8f0;
+            color: #1e293b;
+        }
+
+        .amort-table td:first-child {
+            text-align: left;
+            padding-left: 20px;
+            font-weight: 500;
+        }
+
+        @keyframes fadeRow {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .amort-table tbody tr {
+            animation: fadeRow 0.2s ease forwards;
+            opacity: 0;
+        }
+
+        .history-section {
+            margin-top: 35px;
+            background: #ffffff;
+            border-radius: 28px;
+            padding: 25px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        }
+
+        .history-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: #1e293b;
+            font-size: 1.4rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        .history-list {
+            max-height: 200px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .history-item {
+            background: #f8fafc;
+            border-radius: 20px;
+            padding: 15px 20px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            border: 1px solid #e2e8f0;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .history-item:hover {
+            background: #f1f5f9;
+        }
+
+        .hist-amount {
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .hist-payment {
+            font-weight: 600;
+            color: #059669;
+        }
+
+        .hist-type {
+            background: #e2e8f0;
+            padding: 4px 12px;
+            border-radius: 30px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .clear-history {
+            background: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            padding: 10px 20px;
+            border-radius: 30px;
+            color: #64748b;
+            margin-left: auto;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .clear-history:hover {
+            background: #fee2e2;
+            border-color: #ef4444;
+            color: #ef4444;
+        }
+
+        .validation-msg {
+            background: #fee2e2;
+            border: 1px solid #ef4444;
+            border-radius: 20px;
+            padding: 12px;
+            color: #b91c1c;
+            text-align: center;
+            margin: 10px 0;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+<div class="calculator-card">
+    <h1><i class="fas fa-calculator"></i> Kredit Kalkulyatori</h1>
+
+    <div class="grid-main">
+        <!-- Chap panel - kirish -->
+        <div class="panel">
+            <div class="input-group">
+                <label><i class="fas fa-coins"></i> Kredit summasi (so'm)</label>
+                <div class="input-wrapper">
+                    <input type="text" id="amount" placeholder="Masalan: 50 000 000">
+                    <span>so'm</span>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label><i class="fas fa-percent"></i> Yillik foiz (%)</label>
+                <div class="input-wrapper">
+                    <input type="text" id="interest" placeholder="Masalan: 20">
+                    <span>%</span>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label><i class="fas fa-clock"></i> Muddat (oy)</label>
+                <div class="input-wrapper">
+                    <input type="text" id="months" placeholder="Masalan: 12">
+                    <span>oy</span>
+                </div>
+            </div>
+
+            <div class="payment-type">
+                <button type="button" id="btnAnnuitet" class="active">
+                    <i class="fas fa-chart-pie"></i> Annuitet
+                </button>
+                <button type="button" id="btnDifferential">
+                    <i class="fas fa-chart-line"></i> Differensial
+                </button>
+            </div>
+
+            <div class="validation-msg" id="validationMsg">
+                <i class="fas fa-exclamation-triangle"></i> Iltimos, barcha maydonlarni to'ldiring
+            </div>
+
+            <button class="btn-calc" id="calcBtn">
+                <i class="fas fa-calculator"></i> Hisoblash
+            </button>
+
+            <div class="formula-hint" id="toggleFormula">
+                <span><i class="fas fa-flask"></i> Hisoblash formulasi</span>
+                <i class="fas fa-chevron-down"></i>
+            </div>
+            <div class="formula-text" id="formulaText">
+                <p><strong>Annuitet:</strong> A = S × [r(1+r)ⁿ / ((1+r)ⁿ - 1)]</p>
+                <p><strong>Differensial:</strong> Oy to'lovi = (S/n) + (qolgan qarz × r)</p>
+                <p><small>r = yillik foiz / 12 / 100</small></p>
+                <p><small>Differensial: asosiy qarz teng, foiz qoldiqdan hisoblanadi</small></p>
+            </div>
+        </div>
+
+        <!-- O'ng panel - natijalar -->
+        <div class="panel">
+            <div class="payment-badge">
+                <span class="payment-label"><i class="fas fa-calendar-check"></i> 1-oy to'lovi</span>
+                <span class="payment-value" id="firstPayment">0 so'm</span>
+            </div>
+
+            <div class="export-buttons">
+                <button class="export-btn" id="exportPdf">
+                    <i class="fas fa-file-pdf"></i> PDF
+                </button>
+                <button class="export-btn" id="exportExcel">
+                    <i class="fas fa-file-excel"></i> Excel
+                </button>
+            </div>
+
+            <div style="color:#334155; font-weight:500; margin:15px 0 10px;">
+                <i class="fas fa-table"></i> To'lov jadvali
+            </div>
+            <div class="table-container">
+                <table class="amort-table" id="amortTable">
+                    <thead>
+                        <tr>
+                            <th>Oy</th>
+                            <th>Foiz</th>
+                            <th>Asosiy qarz</th>
+                            <th>Qoldiq</th>
+                            <th>Jami to'lov</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <tr><td colspan="5" style="text-align:center; padding:30px;">Ma'lumot yo'q</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tarix qismi -->
+    <div class="history-section">
+        <div class="history-header">
+            <i class="fas fa-history"></i> Hisoblash tarixi
+            <button class="clear-history" id="clearHistory">
+                <i class="fas fa-trash-alt"></i> Tozalash
+            </button>
+        </div>
+        <div class="history-list" id="historyList"></div>
+    </div>
+</div>
+
+<script>
+(function() {
+    // ========== RAQAM FORMATLASH ==========
+    function formatNumber(num) {
+        if (num === undefined || isNaN(num)) return '0';
+        return Math.round(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    }
+
+    function parseNumber(str) {
+        if (!str || str.trim() === '') return 0;
+        let cleaned = str.replace(/\s/g, '').replace(',', '.');
+        let num = parseFloat(cleaned);
+        return isNaN(num) ? 0 : num;
+    }
+
+    // ========== ANNUTIET HISOBI (to'g'ri formula) ==========
+    function calculateAnnuitet(amount, rateYear, months) {
+        if (amount <= 0 || rateYear <= 0 || months <= 0) return [];
+        
+        let r = rateYear / 100 / 12;
+        let factor = Math.pow(1 + r, months);
+        let payment = amount * r * factor / (factor - 1);
+        let balance = amount;
+        let schedule = [];
+        
+        for (let i = 1; i <= months; i++) {
+            let interest = balance * r;
+            let principal = payment - interest;
+            
+            if (i === months || principal > balance) {
+                principal = balance;
+            }
+            
+            balance -= principal;
+            if (balance < 0.01) balance = 0;
+            
+            schedule.push({
+                month: i,
+                interest: interest,
+                principal: principal,
+                balance: balance,
+                total: interest + principal
+            });
+            
+            if (balance <= 0) break;
+        }
+        return schedule;
+    }
+
+    // ========== DIFFERENSIAL HISOBI (to'g'ri algoritm) ==========
+    function calculateDifferential(amount, rateYear, months) {
+        if (amount <= 0 || rateYear <= 0 || months <= 0) return [];
+        
+        let r = rateYear / 100 / 12;
+        let basePrincipal = amount / months; // Asosiy qarz teng ulushlarda
+        let balance = amount;
+        let schedule = [];
+        
+        for (let i = 1; i <= months; i++) {
+            let interest = balance * r; // Foiz qolgan qarzga hisoblanadi
+            let principal = basePrincipal;
+            
+            // Oxirgi oy qoldiqni to'liq olish
+            if (i === months) {
+                principal = balance;
+            }
+            
+            balance -= principal;
+            if (balance < 0.01) balance = 0;
+            
+            schedule.push({
+                month: i,
+                interest: interest,
+                principal: principal,
+                balance: balance,
+                total: interest + principal
+            });
+        }
+        return schedule;
+    }
+
+    // ========== JADVALNI KO'RSATISH ==========
+    function renderSchedule(schedule) {
+        let tbody = document.getElementById('tableBody');
+        let firstPaySpan = document.getElementById('firstPayment');
+        
+        if (!schedule || schedule.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:30px;">Ma\'lumot yo\'q</td></tr>';
+            firstPaySpan.innerText = '0 so\'m';
+            return;
+        }
+        
+        let firstTotal = schedule[0].total;
+        firstPaySpan.innerText = formatNumber(firstTotal) + ' so\'m';
+        
+        let html = '';
+        schedule.forEach((row, idx) => {
+            html += `<tr style="animation-delay: ${idx * 0.02}s;">
+                <td>${row.month}</td>
+                <td>${formatNumber(row.interest)}</td>
+                <td>${formatNumber(row.principal)}</td>
+                <td>${formatNumber(row.balance)}</td>
+                <td>${formatNumber(row.total)}</td>
+            </tr>`;
+        });
+        tbody.innerHTML = html;
+    }
+
+    // ========== ASOSIY HISOBLASH ==========
+    function calculate(saveToHistory = true) {
+        let amount = parseNumber(document.getElementById('amount').value);
+        let interest = parseNumber(document.getElementById('interest').value);
+        let months = parseNumber(document.getElementById('months').value);
+        let msgDiv = document.getElementById('validationMsg');
+        
+        if (amount <= 0 || interest <= 0 || months <= 0) {
+            msgDiv.style.display = 'block';
+            document.getElementById('firstPayment').innerText = '0 so\'m';
+            document.getElementById('tableBody').innerHTML = '<tr><td colspan="5" style="text-align:center; padding:30px;">Ma\'lumot kiriting</td></tr>';
+            return null;
+        }
+        msgDiv.style.display = 'none';
+        
+        let isAnnuitet = document.getElementById('btnAnnuitet').classList.contains('active');
+        let schedule = isAnnuitet ? 
+            calculateAnnuitet(amount, interest, months) : 
+            calculateDifferential(amount, interest, months);
+        
+        renderSchedule(schedule);
+        
+        if (saveToHistory && schedule.length > 0) {
+            let history = JSON.parse(localStorage.getItem('creditHistory')) || [];
+            let now = new Date();
+            let dateStr = now.toLocaleDateString('uz-UZ') + ' ' + 
+                         now.toLocaleTimeString('uz-UZ', {hour: '2-digit', minute: '2-digit'});
+            
+            history.unshift({
+                amount: amount,
+                interest: interest,
+                months: months,
+                payment: schedule[0].total,
+                date: dateStr,
+                type: isAnnuitet ? 'Annuitet' : 'Differensial'
+            });
+            
+            if (history.length > 20) history.pop();
+            localStorage.setItem('creditHistory', JSON.stringify(history));
+            renderHistory();
+        }
+        
+        return schedule;
+    }
+
+    // ========== TARIXNI KO'RSATISH ==========
+    function renderHistory() {
+        let container = document.getElementById('historyList');
+        let history = JSON.parse(localStorage.getItem('creditHistory')) || [];
+        
+        if (history.length === 0) {
+            container.innerHTML = '<div class="history-item" style="justify-content:center;">Tarix bo\'sh</div>';
+            return;
+        }
+        
+        container.innerHTML = history.map((h, i) => `
+            <div class="history-item" data-index="${i}">
+                <div style="display:flex; gap:15px; align-items:center; flex-wrap:wrap;">
+                    <span class="hist-amount">${formatNumber(h.amount)} so'm</span>
+                    <span>${h.interest}% / ${h.months} oy</span>
+                    <span class="hist-payment">${formatNumber(h.payment)} so'm</span>
+                    <span class="hist-type">${h.type}</span>
+                    <span style="font-size:0.8rem; color:#64748b;">${h.date}</span>
+                </div>
+                <i class="fas fa-redo-alt" style="color:#667eea;"></i>
+            </div>
+        `).join('');
+        
+        document.querySelectorAll('.history-item').forEach(el => {
+            el.addEventListener('click', function() {
+                let idx = this.dataset.index;
+                let history = JSON.parse(localStorage.getItem('creditHistory')) || [];
+                let entry = history[idx];
+                
+                if (entry) {
+                    document.getElementById('amount').value = formatNumber(entry.amount);
+                    document.getElementById('interest').value = entry.interest;
+                    document.getElementById('months').value = entry.months;
+                    
+                    if (entry.type === 'Annuitet') {
+                        document.getElementById('btnAnnuitet').classList.add('active');
+                        document.getElementById('btnDifferential').classList.remove('active');
+                    } else {
+                        document.getElementById('btnDifferential').classList.add('active');
+                        document.getElementById('btnAnnuitet').classList.remove('active');
+                    }
+                    
+                    calculate(false);
+                }
+            });
+        });
+    }
+
+    // ========== PDF EXPORT ==========
+    function exportToPDF() {
+        let schedule = calculate(false);
+        if (!schedule || schedule.length === 0) {
+            alert('Avval hisob-kitob qiling!');
+            return;
+        }
+        
+        let amount = parseNumber(document.getElementById('amount').value);
+        let interest = parseNumber(document.getElementById('interest').value);
+        let months = parseNumber(document.getElementById('months').value);
+        let isAnn = document.getElementById('btnAnnuitet').classList.contains('active');
+        
+        const { jsPDF } = window.jspdf;
+        let doc = new jsPDF();
+        
+        doc.setFontSize(18);
+        doc.setTextColor(102, 126, 234);
+        doc.text('Kredit to\'lov jadvali', 105, 15, { align: 'center' });
+        
+        doc.setFontSize(11);
+        doc.setTextColor(0, 0, 0);
+        doc.text(`Kredit summasi: ${formatNumber(amount)} so'm`, 14, 30);
+        doc.text(`Yillik foiz: ${interest}%`, 14, 38);
+        doc.text(`Muddat: ${months} oy`, 14, 46);
+        doc.text(`To'lov turi: ${isAnn ? 'Annuitet' : 'Differensial'}`, 14, 54);
+        
+        let tableData = schedule.map(row => [
+            row.month,
+            formatNumber(row.interest) + ' so\'m',
+            formatNumber(row.principal) + ' so\'m',
+            formatNumber(row.balance) + ' so\'m',
+            formatNumber(row.total) + ' so\'m'
+        ]);
+        
+        doc.autoTable({
+            startY: 60,
+            head: [['Oy', 'Foiz', 'Asosiy', 'Qoldiq', 'Jami']],
+            body: tableData,
+            theme: 'striped',
+            headStyles: { fillColor: [102, 126, 234] }
+        });
+        
+        doc.save('kredit_jadvali.pdf');
+    }
+
+    // ========== EXCEL EXPORT ==========
+    function exportToExcel() {
+        let schedule = calculate(false);
+        if (!schedule || schedule.length === 0) {
+            alert('Avval hisob-kitob qiling!');
+            return;
+        }
+        
+        let amount = parseNumber(document.getElementById('amount').value);
+        let interest = parseNumber(document.getElementById('interest').value);
+        let months = parseNumber(document.getElementById('months').value);
+        let isAnn = document.getElementById('btnAnnuitet').classList.contains('active');
+        
+        let data = [
+            ['Kredit kalkulyatori'],
+            [`Sana: ${new Date().toLocaleDateString('uz-UZ')}`],
+            [],
+            ['Kredit summasi', formatNumber(amount) + ' so\'m', 'Yillik foiz', interest + '%'],
+            ['Muddat', months + ' oy', 'To\'lov turi', isAnn ? 'Annuitet' : 'Differensial'],
+            [],
+            ['Oy', 'Foiz (so\'m)', 'Asosiy qarz (so\'m)', 'Qoldiq (so\'m)', 'Jami to\'lov (so\'m)']
+        ];
+        
+        schedule.forEach(row => {
+            data.push([
+                row.month, 
+                formatNumber(row.interest), 
+                formatNumber(row.principal), 
+                formatNumber(row.balance),
+                formatNumber(row.total)
+            ]);
+        });
+        
+        let wb = XLSX.utils.book_new();
+        let ws = XLSX.utils.aoa_to_sheet(data);
+        XLSX.utils.book_append_sheet(wb, ws, 'Kredit');
+        XLSX.writeFile(wb, 'kredit_jadvali.xlsx');
+    }
+
+    // ========== EVENTLAR ==========
+    document.getElementById('calcBtn').addEventListener('click', () => calculate(true));
+    
+    document.querySelectorAll('input').forEach(i => {
+        i.addEventListener('keypress', e => { if (e.key === 'Enter') calculate(true); });
+    });
+    
+    document.getElementById('btnAnnuitet').addEventListener('click', function() {
+        document.getElementById('btnAnnuitet').classList.add('active');
+        document.getElementById('btnDifferential').classList.remove('active');
+        if (parseNumber(document.getElementById('amount').value) > 0) calculate(true);
+    });
+    
+    document.getElementById('btnDifferential').addEventListener('click', function() {
+        document.getElementById('btnDifferential').classList.add('active');
+        document.getElementById('btnAnnuitet').classList.remove('active');
+        if (parseNumber(document.getElementById('amount').value) > 0) calculate(true);
+    });
+    
+    document.getElementById('toggleFormula').addEventListener('click', function() {
+        document.getElementById('formulaText').classList.toggle('show');
+        let icon = this.querySelector('i');
+        icon.classList.toggle('fa-chevron-down');
+        icon.classList.toggle('fa-chevron-up');
+    });
+    
+    document.getElementById('exportPdf').addEventListener('click', exportToPDF);
+    document.getElementById('exportExcel').addEventListener('click', exportToExcel);
+    
+    document.getElementById('clearHistory').addEventListener('click', () => {
+        if (confirm('Hisoblash tarixini tozalaysizmi?')) {
+            localStorage.removeItem('creditHistory');
+            renderHistory();
+        }
+    });
+    
+    // Input formatlash
+    document.getElementById('amount').addEventListener('input', function() {
+        let val = parseNumber(this.value);
+        this.value = val ? formatNumber(val) : '';
+    });
+    
+    document.getElementById('interest').addEventListener('input', function() {
+        let val = parseNumber(this.value);
+        this.value = val ? val : '';
+    });
+    
+    document.getElementById('months').addEventListener('input', function() {
+        let val = Math.round(parseNumber(this.value));
+        this.value = val ? val : '';
+    });
+    
+    // Boshlang'ich holat
+    window.addEventListener('load', () => {
+        document.getElementById('amount').value = '';
+        document.getElementById('interest').value = '';
+        document.getElementById('months').value = '';
+        renderHistory();
+    });
+})();
+</script>
+</body>
+</html>
